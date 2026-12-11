@@ -82,11 +82,11 @@ RU = {
     "Glass for Telegram, Discord and VS Code": "Стекло для Telegram, Discord и VS Code",
     "Fine tuning": "Тонкая настройка",
     "Window, panel and menu transparency are set separately and applied with “Apply”; Qt apps "
-    "(Dolphin, Kate…) pick it up after they restart. Frost, grain and refraction are shared by all "
+    "(Dolphin, Kate…) pick it up after they restart — the settings offer to reopen them. Frost, grain and refraction are shared by all "
     "glass: the KWin blur effect cannot use a different strength per window, so a window is made "
     "“more frosted” by lowering its transparency.":
         "Прозрачность окон, панели и меню задаётся отдельно и применяется кнопкой «Применить»; окна "
-        "программ на Qt (Dolphin, Kate…) получат её после своего перезапуска. Матовость, зерно и "
+        "программ на Qt (Dolphin, Kate…) получат её после своего перезапуска — настройки предложат перезапустить их. Матовость, зерно и "
         "преломление — одни на всё стекло: эффект размытия KWin не умеет разную силу для разных окон, "
         "поэтому окно делается «матовее» уменьшением его прозрачности.",
     # Windows tab
@@ -195,6 +195,14 @@ RU = {
     "Language": "Язык",
     "The interface language changes the next time the settings are opened.":
         "Язык интерфейса сменится при следующем открытии настроек.",
+    # reopening Qt apps
+    "Restart them": "Перезапустить их",
+    "Not now": "Не сейчас",
+    "These open apps show the new look after they are reopened: {}.":
+        "Эти открытые программы покажут новый вид после перезапуска: {}.",
+    "Closing the apps…": "Закрываю программы…",
+    "Reopened: {}.": "Перезапущены: {}.",
+    "Still open (not closed): {}.": "Остались открытыми (не закрылись): {}.",
     # Panel tab
     ("monitor", "Left"): "Левый",
     "Middle": "Средний",

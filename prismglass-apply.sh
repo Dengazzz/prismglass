@@ -72,6 +72,7 @@ fi
 
 # panel and menus: drop the SVG cache and restart plasmashell
 rm -rf "$HOME"/.cache/ksvg-elements* "$HOME"/.cache/plasma_theme_*
+systemctl --user reset-failed plasma-plasmashell 2>/dev/null || true   # many Applies in a row must not hit the restart limit
 systemctl --user restart plasma-plasmashell
 sleep 6
 bash "$DIR/prismglass-panel.sh" >/dev/null 2>&1 || true

@@ -29,6 +29,29 @@ RC = Path.home() / ".config/prismglassrc"
 
 sys.path.insert(0, str(HERE))
 from prismglass_i18n import _  # noqa: E402
+import prismglass_restart as restart  # noqa: E402
+
+# keys whose change only shows in Qt apps after they restart (Kvantum)
+KVANTUM_KEYS = {("Glass", "TransparencyWindows"), ("Glass", "TransparencyMenus"),
+                ("Color", "Accent"), ("Color", "Mode")}
+
+
+def rc_general(key, value=None):
+    """Read ([General] key) or, with value, write it ("" deletes it)."""
+    cp = configparser.ConfigParser()
+    cp.optionxform = str
+    cp.read(RC)
+    if value is None:
+        return cp.get("General", key, fallback="")
+    if not cp.has_section("General"):
+        cp.add_section("General")
+    if value == "":
+        cp.remove_option("General", key)
+    else:
+        cp.set("General", key, str(value))
+    with open(RC, "w") as f:
+        cp.write(f, space_around_delimiters=False)
+    return value
 
 # (group, key): (default, how to apply)
 #   quick — KWin effects right away; panel — the panel right away;
@@ -342,9 +365,33 @@ class Win(QWidget):
         tabs.addTab(self.tab_color(), _("Color and Mode"))
         tabs.addTab(self.tab_panel(), _("Panel"))
         root.addWidget(tabs, 1)
+        self.tabs = tabs
+        self.embedded = embedded
+        try:
+            tabs.setCurrentIndex(int(rc_general("LastTab") or 0))
+        except ValueError:
+            pass
 
         self.status = QLabel(" ")
+        self.status.setWordWrap(True)
         root.addWidget(self.status)
+
+        # offer to reopen Qt apps after a change they only see on start
+        self.rbar = QWidget()
+        rl = QHBoxLayout(self.rbar)
+        rl.setContentsMargins(0, 0, 0, 0)
+        self.r_text = QLabel()
+        self.r_text.setWordWrap(True)
+        self.r_go = QPushButton(_("Restart them"))
+        self.r_no = QPushButton(_("Not now"))
+        rl.addWidget(self.r_text, 1)
+        rl.addWidget(self.r_go)
+        rl.addWidget(self.r_no)
+        self.r_go.clicked.connect(self.restart_apps)
+        self.r_no.clicked.connect(self.rbar.hide)
+        self.rbar.hide()
+        root.addWidget(self.rbar)
+        self.r_apps = []
 
         bb = QDialogButtonBox()
         self.b_def = bb.addButton(QDialogButtonBox.StandardButton.RestoreDefaults)
@@ -382,6 +429,10 @@ class Win(QWidget):
             else:
                 wid.changed.connect(lambda *_: self.update_state())
         self.update_state()
+        if rc_general("RestartPending"):
+            rc_general("RestartPending", "")
+            self.status.setText(_("Done: the theme was rebuilt."))
+            QTimer.singleShot(400, self.offer_restart)
 
     # ---------- tabs ----------
     def add(self, form, key, wid, label=""):
@@ -415,7 +466,7 @@ class Win(QWidget):
         g = QGroupBox(_("Fine tuning"))
         g.setLayout(form)
         root.addWidget(g)
-        root.addWidget(note(_("Window, panel and menu transparency are set separately and applied with “Apply”; Qt apps (Dolphin, Kate…) pick it up after they restart. Frost, grain and refraction are shared by all glass: the KWin blur effect cannot use a different strength per window, so a window is made “more frosted” by lowering its transparency.")))
+        root.addWidget(note(_("Window, panel and menu transparency are set separately and applied with “Apply”; Qt apps (Dolphin, Kate…) pick it up after they restart — the settings offer to reopen them. Frost, grain and refraction are shared by all glass: the KWin blur effect cannot use a different strength per window, so a window is made “more frosted” by lowering its transparency.")))
         root.addStretch(1)
         return page
 
@@ -634,6 +685,8 @@ class Win(QWidget):
             to_save = {k: (self.applied[k] if KEYS[k][1] == "full" else cur[k]) for k in KEYS}
         else:
             to_save = cur
+        self.kv_changed = mode == "full" and any(
+            to_save.get(k) != self.applied.get(k) for k in KVANTUM_KEYS)
         save(to_save)
         self.saved = to_save
         self.proc = QProcess(self)
@@ -649,12 +702,67 @@ class Win(QWidget):
         if code == 0:
             self.applied = dict(self.saved)
             self.status.setText(done_text)
+            if mode == "full" and self.kv_changed:
+                self.restart_self()
+                return
         else:
             self.status.setText(_("Error: ") + (err.splitlines()[-1] if err else _("code {}").format(code)))
         if self.pending_quick:
             m, self.pending_quick = self.pending_quick, False
             self.run(m, _("Done."))
         self.update_state()
+
+    # ---------- reopening Qt apps ----------
+    def restart_self(self):
+        """Reopen this window (or System Settings on this page) to show the new look."""
+        rc_general("LastTab", self.tabs.currentIndex())
+        rc_general("RestartPending", "true")
+        if self.embedded:
+            cmd = "sleep 1; exec systemsettings kcm_prismglass"
+        else:
+            cmd = f"sleep 0.5; exec '{sys.executable}' -I '{Path(__file__).resolve()}'"
+        subprocess.Popen(["sh", "-c", cmd], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        QApplication.instance().quit()
+
+    def offer_restart(self):
+        self.r_apps = restart.kvantum_apps()
+        if not self.r_apps:
+            return
+        self.r_text.setText(_("These open apps show the new look after they are reopened: {}.")
+                            .format(restart.summary(self.r_apps)))
+        self.r_go.setEnabled(True)
+        self.rbar.show()
+
+    def restart_apps(self):
+        self.r_go.setEnabled(False)
+        self.r_cmds = {pid: restart.command_of(pid) for pid, _n in self.r_apps}
+        self.r_names = dict(self.r_apps)
+        restart.close_windows(list(self.r_cmds))
+        self.r_left = 60            # wait up to 30 s (unsaved files may ask first)
+        self.r_done = []
+        self.r_timer = QTimer(self, interval=500)
+        self.r_timer.timeout.connect(self.restart_tick)
+        self.r_timer.start()
+        self.r_text.setText(_("Closing the apps…"))
+
+    def restart_tick(self):
+        for pid in list(self.r_cmds):
+            if not restart.alive(pid):
+                cmd = self.r_cmds.pop(pid)
+                if cmd:
+                    restart.relaunch(*cmd)
+                    self.r_done.append((pid, self.r_names[pid]))
+        self.r_left -= 1
+        if self.r_cmds and self.r_left > 0:
+            return
+        self.r_timer.stop()
+        self.rbar.hide()
+        msg = _("Reopened: {}.").format(restart.summary(self.r_done)) if self.r_done else ""
+        if self.r_cmds:
+            still = [(p, self.r_names[p]) for p in self.r_cmds]
+            msg += " " + _("Still open (not closed): {}.").format(restart.summary(still))
+        self.status.setText(msg.strip())
 
     def apply_quick(self):
         self.run("quick", _("Done."))

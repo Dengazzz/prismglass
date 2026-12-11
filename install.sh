@@ -61,7 +61,7 @@ effect_present kwin4_effect_shapecorners || warn "KDE Rounded Corners is not ins
 # --- copy -------------------------------------------------------------------
 say "Copying PrismGlass to $DEST"
 mkdir -p "$DEST"
-cp -r "$SRC/gen.py" "$SRC/icons_glass.py" "$SRC/prismglass_i18n.py" "$SRC/prismglass-settings.py" \
+cp -r "$SRC/gen.py" "$SRC/icons_glass.py" "$SRC/prismglass_i18n.py" "$SRC/prismglass_restart.py" "$SRC/prismglass-settings.py" \
       "$SRC/prismglass-apply.sh" "$SRC/apply-effects.sh" "$SRC/prismglass-panel.sh" \
       "$SRC/prismglass-login.sh" "$SRC/uninstall.sh" "$SRC/kwin-effect" "$SRC/kcm" "$DEST/"
 chmod +x "$DEST"/*.sh "$DEST/kcm/install.sh"

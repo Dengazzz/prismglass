@@ -1203,7 +1203,9 @@ def build_kvantum(var, v):
         else:  # add to [%General] or [GeneralColors]
             sect = "[GeneralColors]" if k.endswith(".color") else "[%General]"
             cfg = cfg.replace(sect, f"{sect}\n{k}={val}", 1)
-    extra = ",file-sorter-app,python3,python3.14,obs,krita,blender"
+    # KDE QML apps: their QML part is always opaque, so a glass-only QWidget strip
+    # (the System Settings button bar) would stand out — keep them uniform
+    extra = ",file-sorter-app,python3,python3.14,obs,krita,blender,systemsettings,kinfocenter"
     cfg = re.sub(r"^(opaque=.*)$", lambda m: m.group(1) + extra, cfg, count=1, flags=re.M)
     for sec, kv in kv_sections.items():
         for k, val in kv.items():

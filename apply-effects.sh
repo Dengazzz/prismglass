@@ -13,8 +13,11 @@ F=$(g Frost 13)             # 1..15: frost (blur strength)
 N=$(g Noise 9)              # 0..20: grain
 RF=$(g Refraction 5)        # 0..30: edge refraction
 AG=$(g AppGlass true)       # glass for Telegram/Discord/VS Code
-# app window opacity from level T: at 50 it is 90/84 and 88/80
-QA=$((100 - T * 20 / 100)); QI=$((QA - 6))
+# app window opacity from level T. KDE QML apps (System Settings…) cannot have a
+# translucent background, only a translucent window (text fades too), so they get
+# a light glass only: 0 → 96 %, 50 → 90 %, 100 → 84 %.
+# Electron apps: at 50 it is 88/80.
+QA=$((96 - T * 12 / 100)); QI=$((QA - 4))
 EA=$((100 - T * 24 / 100)); EI=$((EA - 8))
 [ "$AG" = "true" ] || { EA=100; EI=100; }
 [ $QI -lt 30 ] && QI=30; [ $EI -lt 30 ] && EI=30

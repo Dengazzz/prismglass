@@ -10,7 +10,7 @@
 "use strict";
 
 var depth = {
-    px: 2, step: 1, maxLayers: 5, duration: 250,
+    px: 2, step: 1, maxLayers: 5, duration: 250, curve: QEasingCurve.Linear,
     active: null,
 
     loadConfig: function () {
@@ -18,6 +18,12 @@ var depth = {
         depth.step = Math.max(0, Math.min(6, effect.readConfig("LayerStep", 1)));
         depth.maxLayers = Math.max(1, Math.min(12, effect.readConfig("MaxLayers", 5)));
         depth.duration = Math.max(1, animationTime(effect.readConfig("Duration", 250)));
+        // animation style: linear (even), smooth (speeds up and slows down),
+        // soft (quick start, soft stop), spring (slight overshoot)
+        var curves = {linear: QEasingCurve.Linear, smooth: QEasingCurve.InOutCubic,
+                      soft: QEasingCurve.OutCubic, spring: QEasingCurve.OutBack};
+        var c = String(effect.readConfig("Curve", "linear"));
+        depth.curve = curves.hasOwnProperty(c) ? curves[c] : QEasingCurve.Linear;
     },
 
     eligible: function (w) {
@@ -88,7 +94,7 @@ var depth = {
             if (!instant && cur > 0) {
                 depth.keepBlur(w, true);   // cleared in animationEnded
                 w.pgAnim = animate({
-                    window: w, duration: depth.duration, curve: QEasingCurve.Linear,
+                    window: w, duration: depth.duration, curve: depth.curve,
                     animations: [{type: Effect.Scale, from: depth.factor(w, cur), to: {value1: 1, value2: 1}}]
                 });
             }
@@ -96,7 +102,7 @@ var depth = {
         }
         depth.keepBlur(w, true);
         w.pgAnim = set({
-            window: w, duration: instant ? 1 : depth.duration, curve: QEasingCurve.Linear,
+            window: w, duration: instant ? 1 : depth.duration, curve: depth.curve,
             keepAlive: false,
             animations: [{type: Effect.Scale, from: from, to: depth.factor(w, p)}]
         });

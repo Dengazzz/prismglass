@@ -8,5 +8,6 @@
     <entry name="LayerStep" type="Int"><default>1</default></entry>
     <entry name="MaxLayers" type="Int"><default>5</default></entry>
     <entry name="Duration" type="Int"><default>250</default></entry>
+    <entry name="Curve" type="String"><default>linear</default></entry>
   </group>
 </kcfg>

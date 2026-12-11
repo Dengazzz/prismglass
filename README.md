@@ -10,10 +10,11 @@ PrismGlass turns the panel, menus, popups, window title bars and Qt apps into fr
 
 - **Glass everywhere:** panel, launcher, tray popups, tooltips, title bars and Qt apps (through Kvantum), with blur, grain, edge refraction and a soft highlight. Window, panel and menu transparency are set separately.
 - **Flashlight shadows:** the active window sits closer to the light, so its shadow is wide and soft. Inactive windows rest against the wallpaper, so their shadows are short, dark and crisp. Menus and popups float above everything.
-- **Depth layers:** every window below the active one is a little smaller, layer by layer, on each monitor. When you switch windows, they trade places in one smooth, synchronized animation, and the shadow grows with the window.
+- **Depth layers:** every window below the active one is a little smaller, layer by layer, on each monitor. When you switch windows, they trade places in one smooth, synchronized animation, and the shadow grows with the window. Pick the animation style: even, smooth (speeds up and slows down), soft stop or springy.
+- **Glass toolbars:** the toolbar and menu bar are glass, joined with the title bar; thin dark lines separate the toolbar, sidebars, splitters and menu sections.
 - **Window buttons:** macOS-style traffic lights, glass circles, accent circles or Windows-like tiles, on the left or on the right. GTK, libadwaita and Telegram follow the same layout.
 - **Light, dark or automatic mode**, 8 accent colors, glass folder icons in the accent color.
-- **Panel controls:** position, monitor, thickness, Dock-like length, floating, visibility and clock.
+- **Panel controls:** screen edge, thickness, Dock-like length, floating, visibility and clock.
 - **Settings app** in English and Russian, also built into System Settings → Appearance.
 
 ![Settings — Depth](docs/settings-depth.png)

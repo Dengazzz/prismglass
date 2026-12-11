@@ -159,13 +159,15 @@ fi
 SHR=$(gw InactiveShrink 2)
 SRC="$(dirname "$(readlink -f "$0")")/kwin-effect/prismglass_depth"
 DST="$HOME/.local/share/kwin/effects/prismglass_depth"
+DEPTH_NEW=0
 if [ -d "$SRC" ] && ! diff -rq "$SRC" "$DST" >/dev/null 2>&1; then
-  mkdir -p "$DST" && cp -r "$SRC/." "$DST/"
+  mkdir -p "$DST" && cp -r "$SRC/." "$DST/" && DEPTH_NEW=1
 fi
 kwriteconfig6 --file kwinrc --group Effect-prismglass_depth --key ShrinkPx "$SHR"
 # one duration for the shrink and the shadow change (Animation= in the decoration)
 kwriteconfig6 --file kwinrc --group Effect-prismglass_depth --key Duration "$(gw DepthAnimation 250)"
 kwriteconfig6 --file kwinrc --group Effect-prismglass_depth --key LayerStep "$(gw LayerStep 1)"
+kwriteconfig6 --file kwinrc --group Effect-prismglass_depth --key Curve "$(gw DepthCurve linear)"
 kwriteconfig6 --file kwinrc --group Effect-prismglass_depth --key MaxLayers "$(gw MaxLayers 5)"
 if [ "$SHR" -gt 0 ] 2>/dev/null; then w Plugins prismglass_depthEnabled true; else w Plugins prismglass_depthEnabled false; fi
 
@@ -209,6 +211,8 @@ else
   qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect diminactive >/dev/null 2>&1 || true
 fi
 if [ "$SHR" -gt 0 ] 2>/dev/null; then
+  # new effect code is only read on load: reload it after an update
+  [ "$DEPTH_NEW" = 1 ] && qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect prismglass_depth >/dev/null 2>&1
   qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect prismglass_depth >/dev/null 2>&1 || true
   qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect prismglass_depth >/dev/null 2>&1 || true
 else

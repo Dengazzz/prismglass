@@ -79,6 +79,7 @@ KEYS = {
     ("Windows", "DimInactive"): (0, "quick"),
     ("Windows", "InactiveShrink"): (2, "quick"),
     ("Windows", "DepthAnimation"): (250, "deco"),
+    ("Windows", "DepthCurve"): ("linear", "quick"),
     ("Windows", "LayerStep"): (1, "quick"),
     ("Windows", "MaxLayers"): (5, "quick"),
     ("Windows", "MenuDepth"): (60, "full"),
@@ -87,7 +88,6 @@ KEYS = {
     ("Color", "Accent"): ("blue", "full"),
     ("Color", "TintFolders"): (True, "full"),
     ("Color", "Mode"): ("keep", "full"),
-    ("Panel", "Monitor"): ("right", "panel"),
     ("Panel", "Position"): ("right", "panel"),
     ("Panel", "Thickness"): (54, "panel"),
     ("Panel", "Floating"): (True, "panel"),
@@ -149,16 +149,15 @@ def current_mode():
 
 def current_panel():
     """Current panel settings from Plasma — so the window shows what is there."""
-    js = ("var p=panels()[0]; var xs=[]; for (var i=0;i<screenCount;i++) xs.push(screenGeometry(i).x);"
-          "var me=screenGeometry(p.screen).x; xs.sort(function(a,b){return a-b;});"
-          "var k=xs.indexOf(me); var mon=k==0?'left':(k==xs.length-1?'right':'middle');"
-          "print([mon,p.location,p.height,p.floating,p.lengthMode,p.hiding,p.opacity].join('|'));")
+    # the monitor is not ours to set: KDE (Edit Mode) moves the panel between screens
+    js = ("var p=panels()[0];"
+          "print([p.location,p.height,p.floating,p.lengthMode,p.hiding,p.opacity].join('|'));")
     try:
         out = subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
                               "org.kde.PlasmaShell.evaluateScript", js],
                              capture_output=True, text=True, timeout=5).stdout.strip().split("|")
-        mon, loc, h, fl, ln, hid, op = out
-        return {("Panel", "Monitor"): mon, ("Panel", "Position"): loc,
+        loc, h, fl, ln, hid, op = out
+        return {("Panel", "Position"): loc,
                 ("Panel", "Thickness"): int(h), ("Panel", "Floating"): fl == "true",
                 ("Panel", "Length"): "fit" if ln == "fit" else "fill",
                 ("Panel", "Hiding"): hid, ("Panel", "Opacity"): op}
@@ -542,6 +541,12 @@ class Win(QWidget):
                  _("Number of depth layers:"))
         self.add(form, ("Windows", "DepthAnimation"), Slider(0, 800, _("instant"), _("slow"), _("{} ms")),
                  _("Depth change speed:"))
+        self.add(form, ("Windows", "DepthCurve"),
+                 Combo([("linear", _("Even and quick")),
+                        ("smooth", _("Smooth: speeds up and slows down")),
+                        ("soft", _("Quick start, soft stop")),
+                        ("spring", _("Springy: a slight overshoot"))]),
+                 _("Animation style:"))
         self.add(form, ("Windows", "DimInactive"), Slider(0, 40, _("none"), _("strong"), "{}%"),
                  _("Dim inactive windows:"))
         g = QGroupBox(_("Active and inactive windows"))
@@ -593,9 +598,6 @@ class Win(QWidget):
         page = QWidget()
         root = QVBoxLayout(page)
         form = QFormLayout()
-        self.add(form, ("Panel", "Monitor"),
-                 Choice([("left", _("Left", "monitor")), ("middle", _("Middle")), ("right", _("Right", "monitor"))]),
-                 _("Monitor:"))
         self.add(form, ("Panel", "Position"),
                  Choice([("bottom", _("Bottom")), ("top", _("Top")), ("left", _("Left")),
                          ("right", _("Right"))]), _("Screen edge:"))
@@ -647,7 +649,6 @@ class Win(QWidget):
 
     def defaults(self):
         d = {k: dv for k, (dv, _q) in KEYS.items() if k != ("Color", "Mode")}
-        d[("Panel", "Monitor")] = self.vals()[("Panel", "Monitor")]  # keep the monitor
         self.preset(d)
 
     def dirty_full(self):

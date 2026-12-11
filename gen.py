@@ -561,7 +561,7 @@ def build_colorscheme(var, v):
 P = 0           # room for the window shadow; set from [Windows] Shadow at build time
 SHADOW_K = 1.0  # shadow strength (Shadow / 100)
 TT, TH, TB = 7, 18, 7   # top padding, title height, bottom padding
-TOP = TT + TH + TB      # full title bar height = 32
+TOP = TT + TH + TB      # full title bar height (32; taller with big buttons, see __main__)
 BRD = 1         # side/bottom borders
 
 
@@ -1008,6 +1008,36 @@ def kv_widgets(var, v):
         ind(f"slidercursor-{st}", 16, lambda x: (circ(x + 8, 8.6, 7.6, al(K, .28)) + circ(x + 8, 8, 7, al(knob, 1)) +
                                                  f'<ellipse cx="{x+8}" cy="5.5" rx="4.6" ry="3" style="fill:{hl}"/>'))
 
+    # --- zone separators: thin dark lines, like the Plasma menu and panel separators
+    sep = al(K, .50) if dark else al(K, .30)
+    sep_hot = al(K, .65) if dark else al(K, .42)
+
+    def line(x, y, w, h, c):
+        col, a = rgba(c)
+        return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" style="fill:{col};fill-opacity:{a}"/>'
+
+    sy = 400
+    sx = [6000]
+
+    def sp(pid, w, h, content_fn):
+        x = sx[0]
+        svg.piece(pid, x, sy, w, h, content_fn(x))
+        sx[0] += w + 6
+
+    # menu bar and toolbar: glass (a faint tint over the window glass, not the
+    # base theme's opaque band); the toolbar ends with a separator line
+    bar = al(W, .05) if dark else al(W, .10)
+    for st in ("normal", "focused", "pressed", "toggled", "disabled"):
+        for el, bottom in (("prismbar", None), ("prismtoolbar", sep)):
+            sp(f"{el}-{st}", 20, 20, lambda x: line(x, sy, 20, 20, bar))
+            sp(f"{el}-{st}-bottom", 20, 1, lambda x, b=bottom: line(x, sy, 20, 1, b) if b else "")
+            for side in ("top", "left", "right", "topleft", "topright", "bottomleft", "bottomright"):
+                sp(f"{el}-{st}-{side}", 1, 1, lambda x: "")
+    sp("toolbar-separator", 9, 24, lambda x: line(x + 4, sy + 3, 1, 18, sep))
+    sp("menuitem-separator", 24, 9, lambda x: line(x, sy + 4, 24, 1, sep))
+    for st, c in (("normal", sep), ("focused", sep_hot), ("pressed", sep_hot), ("disabled", sep)):
+        sp(f"splitter-{st}", 9, 24, lambda x, c=c: line(x + 4, sy, 1, 24, c))
+
     frag_defs = "".join(svg.defs)
     frag_body = "".join(svg.body)
     # unique gradient ids, not to clash with the base theme's ids
@@ -1017,6 +1047,11 @@ def kv_widgets(var, v):
     frag = f'<defs>{frag_defs}</defs><g id="prismglass-widgets">{frag_body}</g>'
 
     sections = {
+        "Splitter": {"interior": "true", "interior.element": "splitter"},
+        "MenuBar": {"frame.element": "prismbar", "interior.element": "prismbar", "frame.top": 0,
+                    "frame.bottom": 0, "frame.left": 0, "frame.right": 0},
+        "Toolbar": {"frame.element": "prismtoolbar", "interior.element": "prismtoolbar", "frame.top": 0,
+                    "frame.bottom": 1, "frame.left": 0, "frame.right": 0},
         "PanelButtonCommand": {"frame.element": "btn", "interior.element": "btn",
                                "frame.top": 6, "frame.bottom": 6, "frame.left": 6, "frame.right": 6,
                                "frame.expansion": 0, "text.margin.top": 0, "text.margin.bottom": 0,
@@ -1472,6 +1507,9 @@ if __name__ == "__main__":
         SHADOW_K = 1.0
     P = round(30 * min(SHADOW_K, 1.0) + 10 * max(0, SHADOW_K - 1.0)) if SHADOW_K > 0 else 0
     P = round(P * (1 + depth_levels()[0]))   # the active window is closer to the light — wider shadow
+    # big buttons make the title bar taller than TH: the drawn title must match
+    # the real one, or a see-through strip is left between the title and the window
+    TOP = TT + max(TH, button_size() + 2) + TB   # + ButtonMarginTop
     T = read_transparency()                       # the former shared level
     TW = read_part("TransparencyWindows", T)      # windows: title bars, Kvantum, apps
     TP = read_part("TransparencyPanel", T)        # panel and desktop widgets

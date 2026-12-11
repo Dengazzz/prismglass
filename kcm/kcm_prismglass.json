@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Description": "Glass, windows, depth, color and panel of the PrismGlass theme",
+        "Description[ru]": "Стекло, окна, глубина, цвет и панель темы PrismGlass",
+        "Icon": "preferences-desktop-theme",
+        "Name": "PrismGlass"
+    },
+    "X-KDE-Keywords": "glass,blur,transparency,shadow,depth,стекло,прозрачность,матовость,тень,глубина,PrismGlass",
+    "X-KDE-System-Settings-Parent-Category": "appearance",
+    "X-KDE-Weight": 35
+}

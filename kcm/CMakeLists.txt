@@ -1,0 +1,15 @@
+cmake_minimum_required(VERSION 3.20)
+project(kcm_prismglass LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_AUTOMOC ON)
+find_package(ECM REQUIRED NO_MODULE)
+set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(KF6 REQUIRED COMPONENTS KCMUtils CoreAddons)
+find_package(Python3 REQUIRED COMPONENTS Development.Embed)
+add_library(kcm_prismglass MODULE kcm_prismglass.cpp)
+target_link_libraries(kcm_prismglass Qt6::Widgets KF6::KCMUtils KF6::CoreAddons Python3::Python ${CMAKE_DL_LIBS})
+target_compile_definitions(kcm_prismglass PRIVATE
+    PRISMGLASS_SETTINGS="${CMAKE_CURRENT_SOURCE_DIR}/../prismglass-settings.py"
+    PYTHON_LIBRARY_NAME="libpython${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}.so.1.0")
+set_target_properties(kcm_prismglass PROPERTIES PREFIX "")

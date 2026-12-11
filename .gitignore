@@ -1,0 +1,4 @@
+kcm/build/
+__pycache__/
+*.pyc
+*.bak*

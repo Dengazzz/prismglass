@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{"Name": "PrismGlass"}],
+        "Category": "Focus",
+        "Description": "Windows stack in depth layers: each window below the active one is slightly smaller (PrismGlass)",
+        "Description[ru]": "Окна выстроены по слоям глубины: каждое окно под активным чуть меньше (PrismGlass)",
+        "EnabledByDefault": false,
+        "Id": "prismglass_depth",
+        "License": "GPL-3.0",
+        "Name": "PrismGlass: window depth",
+        "Name[ru]": "PrismGlass: глубина окон"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}

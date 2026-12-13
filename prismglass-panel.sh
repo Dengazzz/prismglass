@@ -7,7 +7,8 @@ POS=$(gp Position "")        # left|right|top|bottom (empty — leave as is)
 TH=$(gp Thickness "")        # thickness, px
 FL=$(gp Floating "")         # true|false — floating
 LEN=$(gp Length "")          # fit|fill — fit content / full length
-HID=$(gp Hiding "")          # dodgewindows|none|autohide|windowsbelow
+HID=$(gp Hiding "")          # dodgewindows|none|autohide|windowsgobelow
+[ "$HID" = windowsbelow ] && HID=windowsgobelow   # Plasma 5 name
 OP=$(gp Opacity "")          # adaptive|translucent|opaque
 TS=$(gp TrayScale "")        # true|false — tray icons sized to the panel
 CS=$(gp ClockSeconds "")     # true|false

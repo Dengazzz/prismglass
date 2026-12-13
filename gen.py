@@ -1200,6 +1200,12 @@ def build_kvantum(var, v):
     # flat toolbar buttons (like macOS): no background normally,
     # highlighted only on hover/press
     svg = svg.replace('id="tbutton-normal', 'id="prism-off-tbutton-normal')
+    # Mojave marks the default button with a dark corner triangle; its bold
+    # text is enough (as in macOS dialogs without the accent fill)
+    # (a missing element would be taken from Kvantum's built-in theme: put a clear one)
+    svg = svg.replace('id="button-default-indicator"', 'id="prism-off-button-default-indicator"')
+    svg = svg[:svg.rfind("</svg>")] + ('<rect id="button-default-indicator" x="-200" y="-200" '
+                                       'width="8" height="8" fill="#000000" fill-opacity="0"/></svg>\n')
     # own glass elements instead of Mojave's: rename the old ones
     fam = "|".join(re.escape(f) for f in sorted(KV_FAMILIES, key=len, reverse=True))
     svg = re.sub(rf'id="({fam})-(normal|focused|pressed|toggled|disabled|checked|tristate)',
@@ -1222,6 +1228,13 @@ def build_kvantum(var, v):
         "text.color": v["kv_text"], "window.text.color": v["kv_text"],
         "button.text.color": v["kv_text"], "disabled.text.color": v["kv_disabled"],
         "highlight.text.color": v["kv_hl_text"], "link.color": v["kv_link"],
+        # Mojave's own colors for inactive windows are solid grays: an inactive
+        # window lost its glass (views turned 80-100 % opaque) and Mojave Dark
+        # put near-black text on the accent selection. Inactive = active.
+        "inactive.window.color": v["kv_window"], "inactive.base.color": v["kv_base_color"],
+        "inactive.alt.base.color": v["kv_alt"],
+        "inactive.text.color": v["kv_text"], "inactive.window.text.color": v["kv_text"],
+        "inactive.highlight.text.color": v["kv_hl_text"],
         "translucent_windows": "true", "blurring": "true", "popup_blurring": "true",
         "reduce_window_opacity": str(v["kv_window_opacity"]),
         "reduce_menu_opacity": str(v["kv_menu_opacity"]),
@@ -1529,6 +1542,9 @@ if __name__ == "__main__":
         build_icons(var)
         print(f"PrismGlass {var}: done")
     kvc = KV_DIR / "kvantum.kvconfig"
+    kvb = KV_DIR / "kvantum.kvconfig.before-prismglass"
+    if kvc.exists() and not kvb.exists() and "theme=PrismGlass" not in kvc.read_text(errors="replace"):
+        shutil.copy(kvc, kvb)   # uninstall.sh puts the user's own Kvantum theme back
     kvc.write_text("[General]\ntheme=PrismGlass\n")
     print("Kvantum: theme=PrismGlass (the dark variant is picked by the kvantum-dark style)")
     print(f"Transparency: windows {TW}, panel {TP}, menus {TM}")

@@ -180,6 +180,8 @@ def load():
             continue
         if raw is None:
             out[(sec, k)] = d
+        elif (sec, k) == ("Panel", "Hiding") and raw.strip() == "windowsbelow":
+            out[(sec, k)] = "windowsgobelow"   # Plasma 5 name, Plasma 6 ignores it
         elif isinstance(d, bool):
             out[(sec, k)] = raw.strip().lower() == "true"
         elif isinstance(d, int):
@@ -610,7 +612,7 @@ class Win(QWidget):
                  Combo([("dodgewindows", _("Dodge windows")),
                         ("none", _("Always visible")),
                         ("autohide", _("Auto-hide")),
-                        ("windowsbelow", _("Windows can cover it"))]), _("Visibility:"))
+                        ("windowsgobelow", _("Windows can cover it"))]), _("Visibility:"))
         self.add(form, ("Panel", "Opacity"),
                  Combo([("translucent", _("Glass")), ("adaptive", _("Glass, denser with a maximized window")),
                         ("opaque", _("Opaque"))]), _("Background:"))

@@ -48,7 +48,11 @@ rm -rf "$S"/plasma/desktoptheme/PrismGlass* "$S"/color-schemes/PrismGlass* \
        "$S"/icons/PrismGlass-* "$S"/kwin/effects/prismglass_depth \
        "$HOME"/.config/Kvantum/PrismGlass*
 KV="$HOME/.config/Kvantum/kvantum.kvconfig"
-grep -q '^theme=PrismGlass' "$KV" 2>/dev/null && rm -f "$KV"
+if [ -f "$KV.before-prismglass" ]; then
+  mv "$KV.before-prismglass" "$KV"          # the Kvantum theme chosen before PrismGlass
+elif grep -q '^theme=PrismGlass' "$KV" 2>/dev/null; then
+  rm -f "$KV"
+fi
 for v in gtk-3.0 gtk-4.0; do
   d="$HOME/.config/$v"
   if [ -f "$d/gtk.css.before-prismglass" ]; then

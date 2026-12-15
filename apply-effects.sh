@@ -96,7 +96,7 @@ w $B Saturation 185           # saturation of the colors behind the glass
 w $B Brightness 100
 w $B Contrast 105
 w $B CornerRadius $CR          # blur follows the window corner radius
-w $B WindowClasses "$(printf 'systemsettings\norg.kde.discover\nplasma-systemmonitor\norg.kde.plasma-systemmonitor\nkinfocenter\norg.kde.kinfocenter\norg.telegram.desktop\nTelegramDesktop\ndiscord\nvesktop\ncode\nobsidian')"
+w $B WindowClasses "$(printf 'systemsettings\norg.kde.discover\nplasma-systemmonitor\norg.kde.plasma-systemmonitor\nkinfocenter\norg.kde.kinfocenter\norg.telegram.desktop\nTelegramDesktop\ndiscord\nvesktop\ncode\nobsidian\noctopi-notifier')"
 w $B BlurMatching true
 w $B BlurNonMatching false
 w $B BlurDecorations true      # glass title bars
@@ -192,7 +192,8 @@ case "$O" in *$ID*) ;; *) kwriteconfig6 --file kwinrulesrc --group General --key
 # Browsers are not included: they show video and games.
 ID=a7e1c0de-9f15-4b6a-8c11-5a2b9e0c0002
 r Description "PrismGlass: frosted glass for Telegram, Discord, VS Code"
-r wmclass '(?i)^(org\.telegram\.desktop|telegramdesktop|discord|vesktop|code|obsidian)$'
+# octopi-notifier: its System upgrade window is a terminal with a solid background
+r wmclass '(?i)^(org\.telegram\.desktop|telegramdesktop|discord|vesktop|code|obsidian|octopi-notifier)$'
 r wmclassmatch 3
 r wmclasscomplete false
 r opacityactive $EA;   r opacityactiverule 2

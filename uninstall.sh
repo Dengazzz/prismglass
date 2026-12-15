@@ -46,7 +46,7 @@ S="$HOME/.local/share"
 rm -rf "$S"/plasma/desktoptheme/PrismGlass* "$S"/color-schemes/PrismGlass* \
        "$S"/aurorae/themes/PrismGlass* "$S"/plasma/look-and-feel/org.prismglass.* \
        "$S"/icons/PrismGlass-* "$S"/kwin/effects/prismglass_depth \
-       "$HOME"/.config/Kvantum/PrismGlass*
+       "$HOME"/.config/Kvantum/PrismGlass* "$S"/konsole/PrismGlass*
 KV="$HOME/.config/Kvantum/kvantum.kvconfig"
 if [ -f "$KV.before-prismglass" ]; then
   mv "$KV.before-prismglass" "$KV"          # the Kvantum theme chosen before PrismGlass
@@ -62,6 +62,8 @@ for v in gtk-3.0 gtk-4.0; do
   fi
 done
 
+[ "$(kreadconfig6 --file konsolerc --group 'Desktop Entry' --key DefaultProfile)" = PrismGlass.profile ] \
+  && kwriteconfig6 --file konsolerc --group 'Desktop Entry' --key DefaultProfile --delete
 say "Removing the settings app, autostart and System Settings page"
 rm -f "$HOME/.local/share/applications/prismglass-settings.desktop" \
       "$HOME/.config/autostart/prismglass-login.desktop" \

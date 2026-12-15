@@ -278,13 +278,19 @@ def shadow_frame(svg, ox, oy, S, a, prefix="shadow-", R=0):
             hy += 10
 
 
-def glass_frame_shadowed(svg, ox, oy, R, v, W, a, margins=(10, 10, 10, 10)):
+def glass_frame_shadowed(svg, ox, oy, R, v, W, a, margins=(10, 10, 10, 10), WT=None, WS=None):
     """Glass frame with a soft shadow drawn inside the window itself, in a
-    clear band of width W around the glass. For Plasma popups: KWin draws no
-    shadow for them, so it is part of the frame. The blur mask covers only the
-    glass; content margins are W + margins."""
+    clear band around the glass: W below, WT above, WS on the sides (default W).
+    For Plasma popups: KWin draws no shadow for them, so it is part of the frame.
+    The blur mask covers only the glass; content margins are band + margins.
+    Notification popups stretch their header (app name, close button) over the
+    whole top, left and right margins: with a band there it sat outside the
+    glass, so popups use WT = WS = 0 (the shadow is only below)."""
     E = 8
-    T = W + R
+    WT = W if WT is None else WT
+    WS = W if WS is None else WS
+    T = W + R                  # sprite spacing and the gradient scale
+    CW = WS + R                # corner width
     fill, fill_top = v["fill"], v["fill_top"]
     rt, rs, rb = v["rim_top"], v["rim_side"], v["rim_bot"]
     TSs = [0, 0.2, 0.45, 0.72, 1]
@@ -300,17 +306,27 @@ def glass_frame_shadowed(svg, ox, oy, R, v, W, a, margins=(10, 10, 10, 10)):
         svg.piece(f"mask-{pid}", x + MO, y, w, h,
                   f'<g transform="translate({MO},0)">{mask_content}</g>')
 
-    # corners: build the top-left in (0..T) coordinates and mirror it
+    # corners: built as the top-left one in local coordinates and mirrored
     def corner(pid, x, y, mx, my, fillp, rim):
-        tr = f"translate({x + (T if mx else 0)},{y + (T if my else 0)}) scale({-1 if mx else 1},{-1 if my else 1})"
-        g = svg.rgrad(T, T, T, rad_st)
-        disc = f"M{W},{T} A{R},{R} 0 0 1 {T},{W} L{T},{T} Z"
-        ring = f"M{W},{T} A{R},{R} 0 0 1 {T},{W} L{T},{W+1} A{R-1},{R-1} 0 0 0 {W+1},{T} Z"
-        sh = f'<path d="M0,0 H{T} V{W} A{R},{R} 0 0 0 {W},{T} H0 Z" style="fill:{g}"/>'
+        wy = W if my else WT          # band above (top) / below (bottom)
+        wx = WS
+        H = wy + R
+        tr = f"translate({x + (CW if mx else 0)},{y + (H if my else 0)}) scale({-1 if mx else 1},{-1 if my else 1})"
+        g = svg.rgrad(CW, H, T, rad_st)
+        disc = f"M{wx},{H} A{R},{R} 0 0 1 {CW},{wy} L{CW},{H} Z"
+        ring = f"M{wx},{H} A{R},{R} 0 0 1 {CW},{wy} L{CW},{wy+1} A{R-1},{R-1} 0 0 0 {wx+1},{H} Z"
+        if wx and wy:
+            sh = f'<path d="M0,0 H{CW} V{wy} A{R},{R} 0 0 0 {wx},{H} H0 Z" style="fill:{g}"/>'
+        elif wy:   # band only above/below: under the rounded corner too
+            sh = (f'<path d="M0,0 H{CW} V{wy} A{R},{R} 0 0 0 0,{H} Z" style="fill:{g}"/>')
+        elif wx:
+            sh = f'<path d="M0,0 H{wx} V{H} H0 Z" style="fill:{g}"/>'
+        else:
+            sh = ""
         body = (f'<g transform="{tr}">{sh}<path d="{disc}" style="{fillp}"/>'
                 f'<path d="{ring}" style="{solid(rim)}"/></g>')
         mk = f'<g transform="{tr}"><path d="{disc}" style="fill:#000"/></g>'
-        piece(pid, x, y, T, T, body, mk)
+        piece(pid, x, y, CW, H, body, mk)
 
     top_fill = svg.grad(0, 0, 0, 1, [(0, fill_top), (1, fill)])
     corner("topleft", X[0], Y[0], False, False, f"fill:{top_fill}", rt)
@@ -322,45 +338,47 @@ def glass_frame_shadowed(svg, ox, oy, R, v, W, a, margins=(10, 10, 10, 10)):
         return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" style="{st}"/>'
 
     def lin(x, y, w, h, x1, y1, x2, y2):
+        if not (w and h):
+            return ""
         return rect(x, y, w, h, f"fill:{svg.grad(x1, y1, x2, y2, lin_st)}")
     side_rim = svg.grad(0, 0, 0, 1, [(0, rs), (1, rs)])
     tf = svg.grad(0, 0, 0, 1, [(0, fill_top), (1, fill)])
     # top: shadow above, glass below
     x, y = X[1], Y[0]
-    piece("top", x, y, E, T,
-          lin(x, y, E, W, 0, 1, 0, 0) + rect(x, y + W, E, R, f"fill:{tf}") + rect(x, y + W, E, 1, solid(rt)),
-          rect(x, y + W, E, R, "fill:#000"))
+    piece("top", x, y, E, WT + R,
+          lin(x, y, E, WT, 0, 1, 0, 0) + rect(x, y + WT, E, R, f"fill:{tf}") + rect(x, y + WT, E, 1, solid(rt)),
+          rect(x, y + WT, E, R, "fill:#000"))
     x, y = X[1], Y[2]
     piece("bottom", x, y, E, T,
           rect(x, y, E, R, solid(fill)) + rect(x, y + R - 1, E, 1, solid(rb)) + lin(x, y + R, E, W, 0, 0, 0, 1),
           rect(x, y, E, R, "fill:#000"))
     x, y = X[0], Y[1]
-    piece("left", x, y, T, E,
-          lin(x, y, W, E, 1, 0, 0, 0) + rect(x + W, y, R, E, solid(fill)) + rect(x + W, y, 1, E, f"fill:{side_rim}"),
-          rect(x + W, y, R, E, "fill:#000"))
+    piece("left", x, y, CW, E,
+          lin(x, y, WS, E, 1, 0, 0, 0) + rect(x + WS, y, R, E, solid(fill)) + rect(x + WS, y, 1, E, f"fill:{side_rim}"),
+          rect(x + WS, y, R, E, "fill:#000"))
     x, y = X[2], Y[1]
-    piece("right", x, y, T, E,
-          rect(x, y, R, E, solid(fill)) + rect(x + R - 1, y, 1, E, f"fill:{side_rim}") + lin(x + R, y, W, E, 0, 0, 1, 0),
+    piece("right", x, y, CW, E,
+          rect(x, y, R, E, solid(fill)) + rect(x + R - 1, y, 1, E, f"fill:{side_rim}") + lin(x + R, y, WS, E, 0, 0, 1, 0),
           rect(x, y, R, E, "fill:#000"))
     piece("center", X[1], Y[1], E, E, rect(X[1], Y[1], E, E, solid(fill)), rect(X[1], Y[1], E, E, "fill:#000"))
     t, r_, b_, l_ = margins
     hy = Y[2] + T + 6
-    svg.piece("hint-top-margin", ox, hy, 1, W + t, "")
+    svg.piece("hint-top-margin", ox, hy, 1, WT + t, "")
     svg.piece("hint-bottom-margin", ox + 4, hy, 1, W + b_, "")
-    svg.piece("hint-left-margin", ox + 8, hy, W + l_, 1, "")
-    svg.piece("hint-right-margin", ox + 8, hy + 4, W + r_, 1, "")
-    # the visible glass is inset from the window edge by the shadow band W:
+    svg.piece("hint-left-margin", ox + 8, hy, WS + l_, 1, "")
+    svg.piece("hint-right-margin", ox + 8, hy + 4, WS + r_, 1, "")
+    # the visible glass is inset from the window edge by the shadow band:
     # headers and footers (launcher, tray) stretch only to the glass edge
-    svg.piece("hint-top-inset", ox + 20, hy, 1, W, "")
-    svg.piece("hint-bottom-inset", ox + 24, hy, 1, W, "")
-    svg.piece("hint-left-inset", ox + 28, hy, W, 1, "")
-    svg.piece("hint-right-inset", ox + 28, hy + 4, W, 1, "")
+    for side, w_, dx, dy, horiz in (("top", WT, 20, 0, False), ("bottom", W, 24, 0, False),
+                                    ("left", WS, 28, 0, True), ("right", WS, 28, 4, True)):
+        if w_:
+            svg.piece(f"hint-{side}-inset", ox + dx, hy + dy, w_ if horiz else 1, 1 if horiz else w_, "")
     return X[2] + T
 
 
-def plasma_svg_floating(v, R, margins, W, a):
+def plasma_svg_floating(v, R, margins, W, a, WT=None, WS=None):
     svg = Svg()
-    glass_frame_shadowed(svg, 0, 0, R, v, W, a, margins)
+    glass_frame_shadowed(svg, 0, 0, R, v, W, a, margins, WT, WS)
     return svg.render(800, 300)
 
 
@@ -530,7 +548,9 @@ def build_plasma(var, v, vm=None):
     # KWin draws no shadow for Plasma popups (launcher, tray, calendar),
     # so the shadow is drawn inside their frame
     PW = round(8 + 12 * h)
-    dialog = plasma_svg_floating(vm, 16, (12, 12, 12, 12), PW, min(0.55, vm["shadow"]))
+    # shadow only below popups: notifications put their header (and close
+    # button) over the top and side margins
+    dialog = plasma_svg_floating(vm, 16, (12, 12, 12, 12), PW, min(0.55, vm["shadow"]), WT=0, WS=0)
     tooltip = plasma_svg(vm, 12, (8, 10, 8, 10), shadow=TS_)
     bg = plasma_svg(v, 18, (14, 14, 14, 14), shadow=22)
     write(root / "widgets/tasks.svg", tasks_svg(v))
@@ -549,7 +569,7 @@ def build_plasma(var, v, vm=None):
     dense["fill_top"] = v["fill_top"][:3] + (0.92,)
     write(root / "opaque/widgets/panel-background.svg", plasma_svg(dense, 18, (5, 10, 5, 10), PS))
     write(root / "opaque/dialogs/background.svg",
-          plasma_svg_floating(dense_m, 16, (12, 12, 12, 12), PW, min(0.55, vm["shadow"])))
+          plasma_svg_floating(dense_m, 16, (12, 12, 12, 12), PW, min(0.55, vm["shadow"]), WT=0, WS=0))
     write(root / "opaque/widgets/tooltip.svg", plasma_svg(dense_m, 12, (8, 10, 8, 10), TS_))
 
 
@@ -1413,6 +1433,58 @@ def build_gtk():
         css.write_text(GTK4_CSS if ver == "gtk-4.0" else "@import 'colors.css';\n")
 
 
+# ============================================================== Konsole ======
+# Konsole paints the terminal background itself: a scheme with Opacity and
+# Blur gives it the same glass as the other windows.
+KONSOLE_COLORS = {
+    "Dark": {"Background": "22,24,32", "Foreground": "236,239,245",
+             "pal": ["35,38,48", "237,21,21", "17,209,22", "246,116,0", "29,153,243", "155,89,182", "26,188,156", "236,239,245"],
+             "hi":  ["127,140,141", "192,57,43", "28,220,154", "253,188,75", "61,174,233", "142,68,173", "22,160,133", "255,255,255"]},
+    "Light": {"Background": "246,247,251", "Foreground": "28,30,36",
+              "pal": ["28,30,36", "192,28,40", "38,135,52", "176,110,0", "28,104,212", "133,64,170", "18,132,136", "200,204,212"],
+              "hi":  ["90,96,108", "224,52,62", "52,170,72", "206,140,10", "60,130,240", "160,90,200", "34,160,164", "246,247,251"]},
+}
+
+
+def build_konsole(tw):
+    d = SHARE / "konsole"
+    opacity = round(max(0.35, 1 - tw * 0.6 / 100), 2)    # 50 -> 0.70, 75 -> 0.55
+    for var, c in KONSOLE_COLORS.items():
+        out = [f"[Background]\nColor={c['Background']}\n",
+               f"[BackgroundIntense]\nColor={c['Background']}\n",
+               f"[Foreground]\nColor={c['Foreground']}\n",
+               f"[ForegroundIntense]\nColor={c['Foreground']}\n"]
+        for i in range(8):
+            out.append(f"[Color{i}]\nColor={c['pal'][i]}\n")
+            out.append(f"[Color{i}Intense]\nColor={c['hi'][i]}\n")
+        out.append(f"[General]\nBlur=true\nColorRandomization=false\n"
+                   f"Description=PrismGlass {var}\nOpacity={opacity}\nWallpaper=\n")
+        write(d / f"PrismGlass{var}.colorscheme", "\n".join(out))
+    mode = rc_get("Color", "Mode", "keep")
+    if mode not in ("dark", "light"):
+        import subprocess
+        cs = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "General",
+                             "--key", "ColorScheme"], capture_output=True, text=True).stdout
+        mode = "dark" if "Dark" in cs else "light"
+    write(d / "PrismGlass.profile",
+          f"[Appearance]\nColorScheme=PrismGlass{mode.capitalize()}\n\n"
+          "[General]\nName=PrismGlass\nParent=FALLBACK/\n")
+    # the default profile: only when the user has not picked one of their own
+    rc = HOME / ".config/konsolerc"
+    import configparser
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    try:
+        cp.read(rc)
+    except configparser.Error:
+        return
+    cur = cp.get("Desktop Entry", "DefaultProfile", fallback="")
+    if cur in ("", "PrismGlass.profile"):
+        import subprocess
+        subprocess.run(["kwriteconfig6", "--file", "konsolerc", "--group", "Desktop Entry",
+                        "--key", "DefaultProfile", "PrismGlass.profile"])
+
+
 # ======================================================== settings ==========
 # ~/.config/prismglassrc, [Glass] Transparency=0..100 (50 is the default look).
 # Edited by PrismGlass Settings (prismglass-settings.py).
@@ -1528,6 +1600,7 @@ if __name__ == "__main__":
     TP = read_part("TransparencyPanel", T)        # panel and desktop widgets
     TM = read_part("TransparencyMenus", T)        # menus, popups, tooltips
     build_gtk()
+    build_konsole(TW)
     for var, v0 in VARIANTS.items():
         acc = rc_get("Color", "Accent", "blue")
         v = apply_accent(apply_transparency(v0, TW), var, acc)
